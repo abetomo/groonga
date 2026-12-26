@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1798269885904,
+  "lastUpdate": 1798271750543,
   "repoUrl": "https://github.com/abetomo/groonga",
   "entries": {
     "Benchmark": [
@@ -24546,6 +24546,144 @@ window.BENCHMARK_DATA = {
             "value": 0.3068818259998807,
             "unit": "s/iter",
             "extra": "iterations: 5\ncpu: 0.0012910000000008193 s\nthreads: undefined"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "pkubaj@anongoth.pl",
+            "name": "Piotr Kubaj",
+            "username": "pkubaj"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": false,
+          "id": "5766615847cae9f7081c0eb5319bbcd4a5484512",
+          "message": "cmake: define WORDS_BIGENDIAN on big-endian (#3214)\n\n## Problem\n\nconfig.h.cmake.in has `#cmakedefine WORDS_BIGENDIAN` but nothing sets\n`WORDS_BIGENDIAN` in the CMake build. Only `AC_C_BIGENDIAN` in\nconfigure.ac defines it. So `grn_hton()`, `grn_ntohi()` and\n`grn_hton_uint64()` in lib/grn.h use the little-endian implementation\non big-endian too. They swap bytes that are already in network byte\norder.\n\nNumeric keys of a patricia trie are stored in reversed byte order as a\nresult. The key order is wrong and range searches return wrong\nrecords. For example, on FreeBSD/powerpc64:\n\n```text\ntable_create Numbers TABLE_PAT_KEY Int32\nload --table Numbers\n[\n{\"_key\": -1},\n{\"_key\": 1},\n{\"_key\": 255},\n{\"_key\": 256},\n{\"_key\": 65536},\n{\"_key\": 16777216}\n]\nselect Numbers --filter '_key >= 255 && _key <= 65536' --output_columns _key\n```\n\nreturned -1, 255, 65536 and 16777216 instead of 255, 256 and 65536.\n\n## Fix\n\nUse `CMAKE_C_BYTE_ORDER` to define `WORDS_BIGENDIAN` on big-endian\nsystems.\n\n`CMAKE_C_BYTE_ORDER` is available since CMake 3.20 and we require\nCMake 3.22 or later.\n\n## Test results\n\n159 tests in test/command/suite/ that failed on FreeBSD/powerpc64 pass\nwith this change.\n\n## Affected key types\n\nThis change affects `TABLE_PAT_KEY` tables with the following key\ntypes:\n\n* Int16, Int32, Int64\n* UInt16, UInt32, UInt64\n* Float32, Float\n* Time\n* TokyoGeoPoint, WGS84GeoPoint\n* Object\n* Reference types (references to other tables)\n\nThis also affects indexes that use `TABLE_PAT_KEY` tables with any\nof these key types as their lexicons.\n\n## Impact on existing databases\n\nSome distributions already provide Groonga packages built with\nCMake for big-endian systems.\n\nThis change fixes the byte order conversion but doesn't change the\nbyte order of keys already stored in existing databases.\n\nBefore this change, Groonga swapped bytes both when writing and\nreading keys. So it could retrieve the original key values and\nperform exact match searches correctly. However, range searches\nreturned wrong records because the keys were stored in the wrong\norder.\n\nAfter upgrading, Groonga no longer swaps bytes when reading keys.\nSo it interprets existing keys stored in reversed byte order\nincorrectly. As a result, even exact match searches may return\nwrong records, and updates or deletions by key may affect\nunintended records.\n\nFor example, if a table has two records with Int32 keys 1 and\n16777216, updating or deleting the record with key 1 after upgrading\nwill update or delete the record whose key was 16777216 before\nupgrading.\n\n## Upgrade notes\n\nIf your database is affected, you need to dump it with the old\nversion of Groonga before upgrading and restore it into a newly\ncreated database after upgrading. Running `reindex` alone doesn't\ncorrect the byte order of existing table keys.\n\nThis change doesn't affect little-endian systems or Groonga builds\nusing Autotools.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>",
+          "timestamp": "2026-12-24T16:00:50+09:00",
+          "tree_id": "f096f2ff7d33d4a8d9c978fed38e45b16900818b",
+          "url": "https://github.com/abetomo/groonga/commit/5766615847cae9f7081c0eb5319bbcd4a5484512"
+        },
+        "date": 1798271749607,
+        "tool": "googlecpp",
+        "benches": [
+          {
+            "name": "stdio: json|json: load/data/multiple",
+            "value": 0.23861096900031953,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.013577999999999875 s\nthreads: undefined"
+          },
+          {
+            "name": "stdio: json|json: load/data/short_text",
+            "value": 0.16224849200000335,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.011864000000000076 s\nthreads: undefined"
+          },
+          {
+            "name": "stdio: json|json: select/olap/multiple",
+            "value": 0.009513595999919744,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.00034199999999995345 s\nthreads: undefined"
+          },
+          {
+            "name": "stdio: json|json: select/olap/n_workers/multiple",
+            "value": 0.009467117999975017,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.0002579999999999527 s\nthreads: undefined"
+          },
+          {
+            "name": "stdio: json|json: sharding/logical_select/filter",
+            "value": 0.34711767200019494,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.0005149999999969623 s\nthreads: undefined"
+          },
+          {
+            "name": "stdio: json|json: sharding/logical_select/n_workers/filter",
+            "value": 0.39569117800022013,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.0005030000000024182 s\nthreads: undefined"
+          },
+          {
+            "name": "stdio: json|json: wal_recover/db/auto_recovery/column/index",
+            "value": 1.1224442900000895,
+            "unit": "s/iter",
+            "extra": "iterations: 1\ncpu: 0.00016399999999999748 s\nthreads: undefined"
+          },
+          {
+            "name": "http: json|json: load/data/multiple",
+            "value": 0.15763112499996623,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.005117999999999942 s\nthreads: undefined"
+          },
+          {
+            "name": "http: json|json: load/data/short_text",
+            "value": 0.08653620100039916,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.004057000000000033 s\nthreads: undefined"
+          },
+          {
+            "name": "http: json|json: select/olap/multiple",
+            "value": 0.010825945000078718,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.0012550000000000477 s\nthreads: undefined"
+          },
+          {
+            "name": "http: json|json: select/olap/n_workers/multiple",
+            "value": 0.01311006400021597,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.004116000000000064 s\nthreads: undefined"
+          },
+          {
+            "name": "http: json|json: sharding/logical_select/filter",
+            "value": 0.3519387700000607,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.0016430000000031697 s\nthreads: undefined"
+          },
+          {
+            "name": "http: json|json: sharding/logical_select/n_workers/filter",
+            "value": 0.4363901670000132,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.0014720000000092437 s\nthreads: undefined"
+          },
+          {
+            "name": "http: apache-arrow|apache-arrow: load/data/multiple",
+            "value": 0.03889660499987713,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.004661000000000325 s\nthreads: undefined"
+          },
+          {
+            "name": "http: apache-arrow|apache-arrow: load/data/short_text",
+            "value": 0.04074724100007643,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.004997000000000036 s\nthreads: undefined"
+          },
+          {
+            "name": "http: apache-arrow|apache-arrow: select/olap/multiple",
+            "value": 0.014056958999844937,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.0012949999999996575 s\nthreads: undefined"
+          },
+          {
+            "name": "http: apache-arrow|apache-arrow: select/olap/n_workers/multiple",
+            "value": 0.018224196000119264,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.0013300000000001366 s\nthreads: undefined"
+          },
+          {
+            "name": "http: apache-arrow|apache-arrow: sharding/logical_select/filter",
+            "value": 0.3507300689999511,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.004885999999997115 s\nthreads: undefined"
+          },
+          {
+            "name": "http: apache-arrow|apache-arrow: sharding/logical_select/n_workers/filter",
+            "value": 0.400764726000034,
+            "unit": "s/iter",
+            "extra": "iterations: 5\ncpu: 0.0018589999999965579 s\nthreads: undefined"
           }
         ]
       }
